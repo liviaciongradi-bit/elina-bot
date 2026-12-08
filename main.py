@@ -513,6 +513,66 @@ def get_item_aspects(item):
     return out
 
 
+def cached_aspects(item):
+    if "_aspects" not in item:
+        try:
+            item["_aspects"] = get_item_aspects(item)
+        except Exception as e:
+            log(f"getItem failed: {e}")
+            item["_aspects"] = {}
+    return item["_aspects"]
+
+
+# Clara: proof that it is the 2001 doll (not Four Realms 2018 / Netflix 2026 / cheap new ones)
+CLARA_PROOF = ["50792", "50791", "52690", "sugarplum princess", "sugar plum princess", "vintage",
+               "blue eyes", "blue eyed", "blue eye", "blueeyed", "green eyes", "green eyed"]
+CLARA_MIN_PRICE_NO_PROOF = float(os.environ.get("CLARA_MIN_PRICE_NO_PROOF", "100"))
+YEAR_ASPECTS = ["release year", "year manufactured", "year of manufacture", "year"]
+
+
+def item_price_value(item):
+    for k in ("currentBidPrice", "price"):
+        try:
+            return float((item.get(k) or {}).get("value"))
+        except (TypeError, ValueError):
+            continue
+    return None
+
+
+def clara_gate(item, t, watch):
+    """Returns (ok, reason). Uses item specifics (year) + title proof + price for unproven listings."""
+    years_ok = set(watch["years"])
+    title_years = {int(y) for y in re.findall(r"\b(19\d{2}|20\d{2})\b", t)}
+    aspects = cached_aspects(item)
+    asp_years = set()
+    for k in YEAR_ASPECTS:
+        asp_years |= {int(y) for y in re.findall(r"\b(19\d{2}|20\d{2})\b", aspects.get(k, ""))}
+    codes = found(t, ["50792", "50791", "52690"])
+    if asp_years and not asp_years & years_ok and not codes:
+        return False, f"eBay specifics year {sorted(asp_years)}"
+    if not codes and not title_years & years_ok:
+        # new dolls (2026 JLW51 Clara Ballerina, 2025 JJY15, 2018 FRN7x): codes / UPC / articulated
+        all_values = " ".join(aspects.values()).lower()
+        if re.search(r"\b(j[a-z]{2}\d{2}|frn\d{2}|h[a-z]{2}\d{2})\b", all_values):
+            return False, "eBay specifics: new model number"
+        upc = re.sub(r"\D", "", aspects.get("upc", "") + " " + aspects.get("ean", ""))
+        if upc.startswith(("194735", "0194735", "887961", "0887961")):
+            return False, "eBay specifics: new UPC"
+        if "articulated" in aspects.get("features", "").lower():
+            return False, "eBay specifics: articulated (new doll)"
+        new_words = found(t, ["clara ballerina", "ballerina doll", "surprise tutu", "tutu transformation",
+                              "transformation", "posable", "articulated"])
+        if new_words:
+            return False, f"new-line words ({new_words[0]})"
+    if title_years & years_ok or asp_years & years_ok or found(t, CLARA_PROOF):
+        item["_clara_proof"] = True
+        return True, "proof"
+    price = item_price_value(item)
+    if price is not None and price < CLARA_MIN_PRICE_NO_PROOF:
+        return False, f"no year/proof and price {price:.0f} < {CLARA_MIN_PRICE_NO_PROOF:.0f}"
+    return True, "no proof, price ok"
+
+
 BLUE_EYE_WORDS = ["blue eyes", "blue eyed", "blue eye", "blueeyed", "ojos azules", "blaue augen", "yeux bleus"]
 
 
@@ -524,15 +584,11 @@ def clara_eyes(item, t):
         lines.append("💙 <b>CLARA CU OCHI ALBAȘTRI</b> – scrie în titlu")
     elif found(t, ["green eyes", "green eyed"]):
         lines.append("💚 Titlul spune ochi verzi")
-    try:
-        aspects = get_item_aspects(item)
-    except Exception as e:
-        log(f"getItem failed: {e}")
-        aspects = {}
+    aspects = cached_aspects(item)
     eye = aspects.get("doll eye color") or aspects.get("eye color")
     origin = aspects.get("country/region of manufacture") or aspects.get("country of origin") or ""
-    if found(t, ["indonesia"]) or "indonesia" in origin.lower():
-        lines.append("🇮🇩 Made in Indonesia – singura țară unde s-a făcut și varianta cu ochi albaștri")
+    if (found(t, ["indonesia"]) or "indonesia" in origin.lower()) and item.get("_clara_proof"):
+        lines.append("🇮🇩 Made in Indonesia – la Clara 2001, singura țară cu varianta cu ochi albaștri")
     elif origin:
         lines.append(f"🏭 Fabricată în: {esc(origin)}")
     if eye and not blue_title:
@@ -629,6 +685,8 @@ def build_caption(item, watch, details):
     lines.append(f"<b>{esc(item.get('title', ''))}</b>")
     lines.extend(extra_lines(watch, details, t))
     if watch["key"] == "clara":
+        if not item.get("_clara_proof"):
+            lines.append("❓ Titlul nu spune anul (2001) – verifică dacă e Clara din 2001")
         blue, eye_lines = clara_eyes(item, t)
         if blue:
             lines.insert(0, eye_lines.pop(0))
@@ -672,6 +730,10 @@ def handle_items(items, seen, alert_cutoff=None, stats=None):
         if not key or key in seen:
             continue
         watch, details = classify(item)
+        if watch is not None and watch["key"] == "clara" and alert_cutoff is None:
+            ok, why = clara_gate(item, norm(item.get("title", "")), watch)
+            if not ok:
+                watch, details = None, f"clara: {why}"
         if watch is None:
             seen.add(key)
             log(f"skip {key}: {details} | {item.get('title', '')[:70]}")
