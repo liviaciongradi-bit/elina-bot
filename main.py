@@ -735,10 +735,6 @@ def handle_items(items, seen, alert_cutoff=None, stats=None):
         if not key or key in seen:
             continue
         watch, details = classify(item)
-        if watch is not None and watch["key"] == "clara" and alert_cutoff is None:
-            ok, why = clara_gate(item, norm(item.get("title", "")), watch)
-            if not ok:
-                watch, details = None, f"clara: {why}"
         if watch is None:
             seen.add(key)
             log(f"skip {key}: {details} | {item.get('title', '')[:70]}")
@@ -747,6 +743,12 @@ def handle_items(items, seen, alert_cutoff=None, stats=None):
             created = parse_time(item.get("itemCreationDate"))
             if not created or created < alert_cutoff:
                 seen.add(key)
+                continue
+        if watch["key"] == "clara":
+            ok, why = clara_gate(item, norm(item.get("title", "")), watch)
+            if not ok:
+                seen.add(key)
+                log(f"skip {key}: clara: {why} | {item.get('title', '')[:70]}")
                 continue
         try:
             caption = build_caption(item, watch, details)
