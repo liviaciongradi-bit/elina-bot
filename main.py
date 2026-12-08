@@ -83,7 +83,9 @@ WATCHES = [
         # newer dolls / other lines
         "exclude": ["25th", "anniversary", "jjy15", "jlw51", "jlw52", "jlw53", "creations",
                     "signature", "classic ballet", "fantasy tales", "netflix"],
-        "years": [2000, 2001, 2002],   # any other year in the title -> skipped (2026, 2004...)
+        "years": [2000, 2001, 2002, 2003],   # any other year in the title -> skipped (2026, 2004...)
+        # exact names / product numbers: alert even if the seller wrote a wrong year
+        "strong": ["sugarplum princess", "sugar plum princess", "50792"],
         "new_in_box_only": False,
         "fallback_queries": ["barbie nutcracker", "barbie clara"],
     },
@@ -97,6 +99,7 @@ WATCHES = [
                         "lacey", "derek", "twyla", "rowena"],
         "exclude": [],
         "years": [2005, 2006, 2007, 2008],
+        "strong": ["j8902", "j8905", "j8906", "j8907"],
         "new_in_box_only": False,
         "fallback_queries": ["barbie dancing princesses", "barbie fallon", "barbie delia",
                              "barbie ashlyn", "barbie edeline"],
@@ -110,6 +113,7 @@ WATCHES = [
         "other_names": [],
         "exclude": ["christie", "teresa", "kayla", "57406", "57407"],
         "years": [2002, 2003, 2004],
+        "strong": ["57405"],
         "new_in_box_only": True,
         "fallback_queries": ["barbie dance flex"],
     },
@@ -122,6 +126,7 @@ WATCHES = [
         "other_names": [],
         "exclude": ["color reveal", "colour reveal", "hdn71", "skipper", "sprinkles", "1916"],
         "years": [2000, 2001, 2002],
+        "strong": ["29179"],
         "new_in_box_only": True,
         "fallback_queries": ["barbie rain sun"],
     },
@@ -515,7 +520,7 @@ def classify(item):
             return None, f"{w['key']}: excluded ({bad[0]})"
         if not targets and found(t, w["other_names"]) and not found(t, LOT_WORDS):
             return None, f"{w['key']}: other character ({found(t, w['other_names'])[0]})"
-        if years_in_title and not years_in_title & set(w["years"]):
+        if years_in_title and not years_in_title & set(w["years"]) and not found(t, w.get("strong", [])):
             return None, f"{w['key']}: other year {sorted(years_in_title)}"
         if w["new_in_box_only"] and not is_new_in_box(item, t):
             return None, f"{w['key']}: not new in box"
