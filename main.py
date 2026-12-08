@@ -526,7 +526,7 @@ def cached_aspects(item):
 # Clara: proof that it is the 2001 doll (not Four Realms 2018 / Netflix 2026 / cheap new ones)
 CLARA_PROOF = ["50792", "50791", "52690", "sugarplum princess", "sugar plum princess", "vintage",
                "blue eyes", "blue eyed", "blue eye", "blueeyed", "green eyes", "green eyed"]
-CLARA_MIN_PRICE_NO_PROOF = float(os.environ.get("CLARA_MIN_PRICE_NO_PROOF", "100"))
+CLARA_MIN_PRICE_NO_PROOF = float(os.environ.get("CLARA_MIN_PRICE_NO_PROOF", "50"))
 YEAR_ASPECTS = ["release year", "year manufactured", "year of manufacture", "year", "time period manufactured"]
 
 
