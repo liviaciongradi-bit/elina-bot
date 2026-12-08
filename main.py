@@ -83,12 +83,16 @@ WATCHES = [
         # newer dolls / other lines
         "exclude": ["25th", "anniversary", "jjy15", "jlw51", "jlw52", "jlw53", "creations",
                     "signature", "classic ballet", "fantasy tales", "fantasy tale", "netflix",
-                    "jlw54", "jlw55", "chelsea",
+                    "jlw54", "jlw55", "chelsea", "daisy", "2 pack", "two pack", "flower ballerina",
+                    "transforming tutu", "ballerina accessories", "land of sweets", "friendship necklace",
+                    "rainbow", "candy cane", "articulated", "sugar plum doll",
                     # 2003 Sugarplum Princess & Marzipan, 2004 Tea Party Clara (other dolls)
                     "b5824", "marzipan", "tea party", "g6279",
                     # 2018 Disney Nutcracker and the Four Realms
                     "four realms", "disney", "frn75", "frn76"],
         "years": [2000, 2001, 2002],   # any other year in the title -> skipped (2003, 2026...)
+        # "nutcracker" without Clara/Sugarplum alerts only with 2000-2002 in the title
+        "context_needs_year": True,
         # product numbers: alert even if the seller wrote a wrong year
         "strong": ["50792", "50791"],
         "new_in_box_only": False,
@@ -574,6 +578,8 @@ def classify(item):
             return None, f"{w['key']}: excluded ({bad[0]})"
         if not targets and found(t, w["other_names"]) and not found(t, LOT_WORDS):
             return None, f"{w['key']}: other character ({found(t, w['other_names'])[0]})"
+        if not targets and w.get("context_needs_year") and not years_in_title & set(w["years"]):
+            return None, f"{w['key']}: only '{context[0]}' and no {w['years'][0]}-{w['years'][-1]} year"
         if years_in_title and not years_in_title & set(w["years"]) and not found(t, w.get("strong", [])):
             return None, f"{w['key']}: other year {sorted(years_in_title)}"
         if w["new_in_box_only"] and not is_new_in_box(item, t):
