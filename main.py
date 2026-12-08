@@ -83,8 +83,11 @@ WATCHES = [
         # newer dolls / other lines
         "exclude": ["25th", "anniversary", "jjy15", "jlw51", "jlw52", "jlw53", "creations",
                     "signature", "classic ballet", "fantasy tales", "fantasy tale", "netflix",
-                    # 2003 Sugarplum Princess & Marzipan (other doll)
-                    "b5824", "marzipan", "fairytale collection", "fairy tale collection"],
+                    "jlw54", "jlw55", "chelsea",
+                    # 2003 Sugarplum Princess & Marzipan, 2004 Tea Party Clara (other dolls)
+                    "b5824", "marzipan", "tea party", "g6279",
+                    # 2018 Disney Nutcracker and the Four Realms
+                    "four realms", "disney", "frn75", "frn76"],
         "years": [2000, 2001, 2002],   # any other year in the title -> skipped (2003, 2026...)
         # product numbers: alert even if the seller wrote a wrong year
         "strong": ["50792", "50791"],
