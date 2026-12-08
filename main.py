@@ -83,7 +83,7 @@ WATCHES = [
         # newer dolls / other lines
         "exclude": ["25th", "anniversary", "jjy15", "jlw51", "jlw52", "jlw53", "creations",
                     "signature", "classic ballet", "fantasy tales", "fantasy tale", "netflix",
-                    "jlw54", "jlw55", "chelsea", "daisy", "2 pack", "two pack", "flower ballerina",
+                    "jlw54", "jlw55", "chelsea", "mini kingdom", "5in", "5 inch", "mini doll", "daisy", "2 pack", "two pack", "flower ballerina",
                     "transforming tutu", "ballerina accessories", "land of sweets", "friendship necklace",
                     "rainbow", "candy cane", "articulated", "sugar plum doll",
                     # 2003 Sugarplum Princess & Marzipan, 2004 Tea Party Clara (other dolls)
@@ -527,7 +527,7 @@ def cached_aspects(item):
 CLARA_PROOF = ["50792", "50791", "52690", "sugarplum princess", "sugar plum princess", "vintage",
                "blue eyes", "blue eyed", "blue eye", "blueeyed", "green eyes", "green eyed"]
 CLARA_MIN_PRICE_NO_PROOF = float(os.environ.get("CLARA_MIN_PRICE_NO_PROOF", "100"))
-YEAR_ASPECTS = ["release year", "year manufactured", "year of manufacture", "year"]
+YEAR_ASPECTS = ["release year", "year manufactured", "year of manufacture", "year", "time period manufactured"]
 
 
 def item_price_value(item):
@@ -560,6 +560,11 @@ def clara_gate(item, t, watch):
             return False, "eBay specifics: new UPC"
         if "articulated" in aspects.get("features", "").lower():
             return False, "eBay specifics: articulated (new doll)"
+        if aspects.get("vintage", "").lower() == "no":
+            return False, "eBay specifics: Vintage = No"
+        size = re.search(r"(\d+(?:\.\d+)?)", aspects.get("doll size", ""))
+        if size and float(size.group(1)) < 10:
+            return False, "eBay specifics: small doll"
         new_words = found(t, ["clara ballerina", "ballerina doll", "surprise tutu", "tutu transformation",
                               "transformation", "posable", "articulated"])
         if new_words:
