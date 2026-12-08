@@ -484,6 +484,55 @@ def search_ebay(query, limit=RESULTS_PER_CHECK, extra_filter=None):
     raise EbayError("eBay search failed after token refresh")
 
 
+EBAY_ITEM_URL = "https://api.ebay.com/buy/browse/v1/item/"
+
+
+def get_item_aspects(item):
+    """Item specifics (e.g. Doll Eye Color, Country of Origin). 1 extra API call, only for Clara alerts."""
+    item_id = item.get("itemId")
+    if not item_id:
+        return {}
+    headers = {"Authorization": f"Bearer {get_ebay_token()}", "X-EBAY-C-MARKETPLACE-ID": EBAY_MARKETPLACE}
+    r = SESSION.get(EBAY_ITEM_URL + requests.utils.quote(item_id, safe=""), headers=headers, timeout=REQUEST_TIMEOUT)
+    if r.status_code != 200:
+        log(f"getItem {r.status_code} for {item_id}")
+        return {}
+    out = {}
+    for a in r.json().get("localizedAspects") or []:
+        if a.get("name") and a.get("value"):
+            out[a["name"].strip().lower()] = str(a["value"]).strip()
+    return out
+
+
+BLUE_EYE_WORDS = ["blue eyes", "blue eyed", "blue eye", "blueeyed", "ojos azules", "blaue augen", "yeux bleus"]
+
+
+def clara_eyes(item, t):
+    """Returns (is_blue_in_title, lines)."""
+    lines = []
+    blue_title = bool(found(t, BLUE_EYE_WORDS))
+    if blue_title:
+        lines.append("💙 <b>CLARA CU OCHI ALBAȘTRI</b> – scrie în titlu")
+    elif found(t, ["green eyes", "green eyed"]):
+        lines.append("💚 Titlul spune ochi verzi")
+    try:
+        aspects = get_item_aspects(item)
+    except Exception as e:
+        log(f"getItem failed: {e}")
+        aspects = {}
+    eye = aspects.get("doll eye color") or aspects.get("eye color")
+    origin = aspects.get("country/region of manufacture") or aspects.get("country of origin") or ""
+    if found(t, ["indonesia"]) or "indonesia" in origin.lower():
+        lines.append("🇮🇩 Made in Indonesia – singura țară unde s-a făcut și varianta cu ochi albaștri")
+    elif origin:
+        lines.append(f"🏭 Fabricată în: {esc(origin)}")
+    if eye and not blue_title:
+        lines.append(f"👁 La detalii eBay: ochi {esc(eye)} (des completat automat, verifică în poze)")
+    if not blue_title:
+        lines.append("👀 Verifică ochii în poze (albaștri = varianta rară)")
+    return blue_title, lines
+
+
 # =========================================================
 # MATCHING
 # =========================================================
@@ -568,6 +617,11 @@ def build_caption(item, watch, details):
 
     lines.append(f"<b>{esc(item.get('title', ''))}</b>")
     lines.extend(extra_lines(watch, details, t))
+    if watch["key"] == "clara":
+        blue, eye_lines = clara_eyes(item, t)
+        if blue:
+            lines.insert(0, eye_lines.pop(0))
+        lines.extend(eye_lines)
 
     ship = (item.get("shippingOptions") or [{}])[0]
     ship_cost = money(ship.get("shippingCost"))
@@ -617,7 +671,13 @@ def handle_items(items, seen, alert_cutoff=None, stats=None):
                 seen.add(key)
                 continue
         try:
-            send_alert(build_caption(item, watch, details), photo_urls(item))
+            caption = build_caption(item, watch, details)
+            send_alert(caption, photo_urls(item))
+            if watch["key"] == "clara" and "CLARA CU OCHI ALBAȘTRI" in caption:
+                try:
+                    send_text("💙💙 <b>Atenție: Clara cu ochi albaștri!</b> Uită-te la alerta de mai sus.")
+                except Exception as e:
+                    log(f"Blue-eyes extra message failed: {e}")
             seen.add(key)
             seen.save()
             sent += 1
