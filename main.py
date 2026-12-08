@@ -75,17 +75,19 @@ WATCHES = [
         "emoji": "🩰",
         "label": "Clara – Barbie in the Nutcracker 2001",
         # alert if any of these is in the title
-        "targets": ["clara", "sugarplum", "sugar plum", "sugarplum princess", "50792"],
+        "targets": ["clara", "sugarplum", "sugar plum", "sugarplum princess", "50792", "50791"],
         # these alone are enough too, unless the title names only another character
         "context": ["nutcracker"],
         "other_names": ["prince eric", "eric", "ken", "mouse king", "drosselmeyer",
                         "major mint", "captain candy", "marie", "kelly", "tommy"],
         # newer dolls / other lines
         "exclude": ["25th", "anniversary", "jjy15", "jlw51", "jlw52", "jlw53", "creations",
-                    "signature", "classic ballet", "fantasy tales", "netflix"],
-        "years": [2000, 2001, 2002, 2003],   # any other year in the title -> skipped (2026, 2004...)
-        # exact names / product numbers: alert even if the seller wrote a wrong year
-        "strong": ["sugarplum princess", "sugar plum princess", "50792"],
+                    "signature", "classic ballet", "fantasy tales", "fantasy tale", "netflix",
+                    # 2003 Sugarplum Princess & Marzipan (other doll)
+                    "b5824", "marzipan", "fairytale collection", "fairy tale collection"],
+        "years": [2000, 2001, 2002],   # any other year in the title -> skipped (2003, 2026...)
+        # product numbers: alert even if the seller wrote a wrong year
+        "strong": ["50792", "50791"],
         "new_in_box_only": False,
         "fallback_queries": ["barbie nutcracker", "barbie clara"],
     },
